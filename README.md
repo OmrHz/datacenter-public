@@ -157,7 +157,6 @@ behavior and control-plane design, not physical switch ASIC performance.
 
 ## Documentation
 
-- [Showcase runbook](docs/showcase-runbook.md)
 - [Security policy matrix](docs/security-policy-matrix.md)
 - [QoS policy](docs/qos-policy.md)
 - [EVPN multihoming notes](docs/evpn-multihoming.md)

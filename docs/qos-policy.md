@@ -1,6 +1,6 @@
 # QoS Policy
 
-The presentation defines three traffic classes. The lab implements a visible, low-risk QoS demonstration using Linux `tc` priority queues on selected leaf uplinks.
+The lab defines three traffic classes. The lab implements a visible, low-risk QoS demonstration using Linux `tc` priority queues on selected leaf uplinks.
 
 ## Classes
 
