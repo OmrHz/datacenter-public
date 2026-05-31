@@ -1,0 +1,13 @@
+dn: dc=esi,dc=dz
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: ESI Alger
+dc: esi
+
+dn: cn=admin,dc=esi,dc=dz
+objectClass: simpleSecurityObject
+objectClass: organizationalRole
+cn: admin
+description: LDAP Administrator
+userPassword: {SSHA}ggHLOQCCLEmVSMWm8X0M9j8N7KJCUTRE

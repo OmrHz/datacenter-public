@@ -1,0 +1,84 @@
+frr version 9.1
+frr defaults datacenter
+hostname leaf07-prod-shared
+no ipv6 forwarding
+!
+vrf VRF_PROD
+ vni 50005
+exit-vrf
+!
+vrf VRF_SHARED
+ vni 50007
+exit-vrf
+!
+interface eth1
+ description UPLINK -> spine1
+ ip address 10.1.6.1/31
+!
+interface eth2
+ description UPLINK -> spine2
+ ip address 10.1.6.3/31
+!
+router bgp 65007
+ bgp router-id 10.0.0.17
+ bgp log-neighbor-changes
+ no bgp ebgp-requires-policy
+ bgp bestpath as-path multipath-relax
+ neighbor SPINES peer-group
+ neighbor SPINES bfd
+ neighbor SPINES timers 3 9
+ neighbor SPINES route-map RM_ALLOW_ALL in
+ neighbor SPINES route-map RM_ALLOW_ALL out
+ neighbor 10.1.6.0 remote-as 65000
+ neighbor 10.1.6.0 peer-group SPINES
+ neighbor 10.1.6.2 remote-as 65000
+ neighbor 10.1.6.2 peer-group SPINES
+ !
+ address-family ipv4 unicast
+  redistribute connected
+  neighbor 10.1.6.0 activate
+  neighbor 10.1.6.2 activate
+  maximum-paths 2
+ exit-address-family
+ !
+ address-family l2vpn evpn
+  neighbor 10.1.6.0 activate
+  neighbor 10.1.6.2 activate
+  advertise-all-vni
+ exit-address-family
+!
+router bgp 65007 vrf VRF_PROD
+ bgp router-id 10.0.0.17
+ address-family ipv4 unicast
+  redistribute connected
+ exit-address-family
+ address-family l2vpn evpn
+  advertise ipv4 unicast
+  rd 65007:50005
+  route-target export 65000:50005
+  route-target import 65000:50005
+  route-target import 65000:50007
+ exit-address-family
+!
+router bgp 65007 vrf VRF_SHARED
+ bgp router-id 10.0.0.17
+ address-family ipv4 unicast
+  redistribute connected
+ exit-address-family
+ address-family l2vpn evpn
+  advertise ipv4 unicast
+  rd 65007:50007
+  route-target export 65000:50007
+  route-target import 65000:50001
+  route-target import 65000:50002
+  route-target import 65000:50003
+  route-target import 65000:50004
+  route-target import 65000:50005
+  route-target import 65000:50006
+  route-target import 65000:50007
+  route-target import 65000:50500
+ exit-address-family
+!
+route-map RM_ALLOW_ALL permit 10
+!
+ip forwarding

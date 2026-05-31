@@ -1,0 +1,100 @@
+vrfs:
+  VRF_MGMT:
+    l3vni: 50001
+    vlans: [100, 202, 303]
+    role: Management / infra (PEDA-INFRA, RECH-INFRA, DMZ-INFRA/NFS)
+    leaves: [leaf01, leaf02, leaf04]
+    rt_export: "65000:50001"
+    rt_import: ["65000:50001", "65000:50004", "65000:50007"]
+  VRF_ETUDIANT:
+    l3vni: 50002
+    vlans: [101, 502]
+    role: Reseau etudiants (pedagogie + campus)
+    leaves: [leaf01, leaf04]
+    rt_export: "65000:50002"
+    rt_import: ["65000:50002", "65000:50003", "65000:50004", "65000:50006", "65000:50007"]
+  VRF_ENSEIGNANT:
+    l3vni: 50003
+    vlans: [102, 503]
+    role: Reseau enseignants (pedagogie + campus)
+    leaves: [leaf01, leaf04]
+    rt_export: "65000:50003"
+    rt_import: ["65000:50002", "65000:50003", "65000:50004", "65000:50006", "65000:50007"]
+  VRF_RECH:
+    l3vni: 50004
+    vlans: [200, 201]
+    role: Recherche / K3s workloads / services IA
+    leaves: [leaf02, leaf04]
+    rt_export: "65000:50004"
+    rt_import: ["65000:50001", "65000:50004", "65000:50007"]
+  VRF_PROD:
+    l3vni: 50005
+    vlans: [310, 311]
+    role: Production
+    leaves: [leaf03, leaf04]
+    rt_export: "65000:50005"
+    rt_import: ["65000:50005", "65000:50007"]
+  VRF_DMZ:
+    l3vni: 50006
+    vlans: [300]
+    role: DMZ publique (www/talent)
+    leaves: [leaf04]
+    rt_export: "65000:50006"
+    rt_import: ["65000:50006", "65000:50007"]
+  VRF_SHARED:
+    l3vni: 50007
+    vlans: [397, 398, 399]
+    role: Services partages (DNS, AD, NTP)
+    leaves: [leaf03, leaf04]
+    rt_export: "65000:50007"
+    rt_import:
+      - "65000:50001"
+      - "65000:50002"
+      - "65000:50003"
+      - "65000:50004"
+      - "65000:50005"
+      - "65000:50006"
+      - "65000:50007"
+
+vlans:
+  10: {vni: 10010, vrf: OOB}
+  100: {vni: 10100, vrf: VRF_MGMT}
+  101: {vni: 10101, vrf: VRF_ETUDIANT, subnet: 10.10.1.0/24, gateway: 10.10.1.1}
+  102: {vni: 10102, vrf: VRF_ENSEIGNANT, subnet: 10.10.2.0/24, gateway: 10.10.2.1}
+  200: {vni: 10200, vrf: VRF_RECH, subnet: 10.30.0.0/24, gateway: 10.30.0.1}
+  201: {vni: 10201, vrf: VRF_RECH}
+  202: {vni: 10202, vrf: VRF_MGMT}
+  300: {vni: 10300, vrf: VRF_DMZ, subnet: 10.40.0.0/24, gateway: 10.40.0.1}
+  303: {vni: 10303, vrf: VRF_MGMT}
+  310: {vni: 10310, vrf: VRF_PROD}
+  311: {vni: 10311, vrf: VRF_PROD}
+  397: {vni: 10397, vrf: VRF_SHARED, role: SHARED-NTP, subnet: 10.39.7.0/24, gateway: 10.39.7.1}
+  398: {vni: 10398, vrf: VRF_SHARED, role: SHARED-AD, subnet: 10.39.8.0/24, gateway: 10.39.8.1}
+  399: {vni: 10399, vrf: VRF_SHARED, role: SHARED-DNS, subnet: 10.20.0.0/24, gateway: 10.20.0.1}
+  502: {vni: 10502, vrf: VRF_ETUDIANT}
+  503: {vni: 10503, vrf: VRF_ENSEIGNANT}
+  500: {vrf: TRANSIT, role: transit FortiGate}
+  501: {vrf: TRANSIT, role: transit FortiGate}
+
+transit_rt:
+  rt: "65000:50500"
+  note: Containerlab keeps FortiGate on the existing leaf01 physical handoff; client/service VRFs import this RT only to preserve campus reachability.
+
+acl_policy:
+  STUDENT_ISOLATION:
+    attachment: Vlan101 on leaf01/leaf04
+    rules:
+      - deny icmp 10.10.1.0/24 10.10.2.0/24 echo
+      - permit icmp 10.10.2.0/24 10.10.1.0/24 echo-reply
+      - permit ip any any
+  SHARED_AD_NTP:
+    allow_from_vrfs: [VRF_MGMT, VRF_ETUDIANT, VRF_ENSEIGNANT, VRF_RECH, VRF_DMZ, VRF_PROD]
+    allow_services:
+      - {name: DNS, proto: tcp_udp, ports: [53]}
+      - {name: NTP, proto: udp, ports: [123]}
+      - {name: Kerberos, proto: tcp_udp, ports: [88]}
+      - {name: LDAP, proto: tcp_udp, ports: [389]}
+      - {name: LDAPS, proto: tcp, ports: [636]}
+      - {name: GlobalCatalog, proto: tcp, ports: [3268, 3269]}
+      - {name: MSRPC, proto: tcp, ports: [135]}
+    default: deny

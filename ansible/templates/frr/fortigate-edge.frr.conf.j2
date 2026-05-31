@@ -1,0 +1,41 @@
+! ============================================================
+! FortiGate SIMULATION (FRR) — Campus Edge AS 65100
+! eth1: TRANSIT 10.50.1.2/30 -> leaf04 border
+! eth2: VLAN30 192.168.30.0/24 (etudiants)
+! eth3: VLAN40 192.168.40.0/24 (enseignants)
+! ============================================================
+frr version 9.1
+frr defaults datacenter
+hostname fortigate-edge
+no ipv6 forwarding
+!
+interface eth1
+ description TRANSIT-to-leaf04
+ ip address 10.50.1.2/30
+!
+interface eth2
+ description CAMPUS-VLAN30-etudiants
+ ip address 192.168.30.1/24
+!
+interface eth3
+ description CAMPUS-VLAN40-enseignants
+ ip address 192.168.40.1/24
+!
+router bgp 65100
+ bgp router-id 10.50.1.2
+ bgp log-neighbor-changes
+ no bgp ebgp-requires-policy
+ !
+ neighbor 10.50.1.1 remote-as 65004
+ neighbor 10.50.1.1 description leaf04-TRANSIT
+ neighbor 10.50.1.1 route-map RM_ALLOW_ALL in
+ neighbor 10.50.1.1 route-map RM_ALLOW_ALL out
+ !
+ address-family ipv4 unicast
+  redistribute connected
+  neighbor 10.50.1.1 activate
+ exit-address-family
+!
+route-map RM_ALLOW_ALL permit 10
+!
+ip forwarding

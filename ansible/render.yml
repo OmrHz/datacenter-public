@@ -1,0 +1,15 @@
+---
+- name: Render datacenter lab configuration
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - group_vars/fabric.yml
+  vars:
+    repo_root: "{{ playbook_dir }}/.."
+  roles:
+    - frr_underlay
+    - evpn_overlay
+    - firewall
+    - services
+    - validation

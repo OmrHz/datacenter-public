@@ -1,0 +1,181 @@
+fabric:
+  asn: 65000
+  spines:
+    - spine1
+    - spine2
+  current_leafs:
+    - leaf01
+    - leaf02
+    - leaf03
+    - leaf04
+    - leaf05
+    - leaf06
+    - leaf07
+    - leaf08
+  target_leafs:
+    - leaf01
+    - leaf02
+    - leaf03
+    - leaf04
+    - leaf05
+    - leaf06
+    - leaf07
+    - leaf08
+  bgp:
+    bfd: true
+    timers:
+      keepalive: 3
+      hold: 9
+    leaf_maximum_paths: 2
+    spine_maximum_paths: 8
+
+vrfs:
+  VRF_MGMT: { l3vni: 50001, rt: "65000:50001" }
+  VRF_ETUDIANT: { l3vni: 50002, rt: "65000:50002" }
+  VRF_ENSEIGNANT: { l3vni: 50003, rt: "65000:50003" }
+  VRF_RECH: { l3vni: 50004, rt: "65000:50004" }
+  VRF_PROD: { l3vni: 50005, rt: "65000:50005" }
+  VRF_DMZ: { l3vni: 50006, rt: "65000:50006" }
+  VRF_SHARED: { l3vni: 50007, rt: "65000:50007" }
+  TRANSIT: { l3vni: 50500, rt: "65000:50500" }
+
+services:
+  dns: { ip: 10.20.0.10, vrf: VRF_SHARED }
+  ntp: { ip: 10.39.7.10, vrf: VRF_SHARED }
+  ad: { ip: 10.39.8.10, vrf: VRF_SHARED }
+  jupyterhub: { ip: 10.30.0.10, vrf: VRF_RECH, port: 8000 }
+  www: { ip: 10.40.0.10, vrf: VRF_DMZ }
+  talent: { ip: 10.40.1.10, vrf: VRF_DMZ }
+  server_ha_01: { ip: 10.31.0.10, vrf: VRF_PROD, vlan: 310, vni: 10310 }
+  monitoring: { ip: 192.168.40.50, vlan: 40, role: showcase_dashboard, port: 8080 }
+  internet_client: { ip: 172.20.0.10, gateway: 172.20.0.254, role: external_demo_client }
+
+firewall_policy:
+  campus_student_subnet: 192.168.30.0/24
+  campus_teacher_subnet: 192.168.40.0/24
+  external_subnet: 172.20.0.0/24
+  internal_blocks:
+    - 10.10.0.0/16
+    - 10.20.0.0/16
+    - 10.30.0.0/16
+    - 10.39.0.0/16
+  dmz_subnet: 10.40.0.0/23
+  allowed_external_dmz_ports: [80, 443]
+
+qos:
+  enabled: true
+  demo_leafs:
+    - leaf05
+    - leaf07
+  classes:
+    critical:
+      description: BGP, EVPN, BFD, DNS, AD
+      dscp: cs6
+    important:
+      description: JupyterHub, K3s, HTTP/HTTPS, pedagogic access
+      dscp: af31
+    best_effort:
+      description: bulk traffic, downloads, backups
+      dscp: default
+
+evpn_multihoming:
+  status: documented_limitation
+  fallback: server-ha-01 dual-leaf active-backup bond on leaf07/leaf08
+  target_server: server-ha-01
+  target_leaf_pair:
+    - leaf07
+    - leaf08
+  ethernet_segment:
+    esi: "00:00:00:00:00:00:00:03:10:01"
+    es_id: 3101
+    es_sys_mac: "00:11:22:33:44:31"
+  limitation: "FRR 8.4_git in the current frrouting/frr container rejects evpn mh es-id on the current Linux interface type."
+
+render:
+  frr_nodes:
+    - spine1
+    - spine2
+    - leaf01
+    - leaf02
+    - leaf03
+    - leaf04
+    - leaf05
+    - leaf06
+    - leaf07
+    - leaf08
+  firewall_frr_nodes:
+    - firewall01
+    - firewall02
+  startup_nodes:
+    - spine1
+    - spine2
+    - leaf01
+    - leaf02
+    - leaf03
+    - leaf04
+    - leaf05
+    - leaf06
+    - leaf07
+    - leaf08
+    - edge-router01
+    - firewall01
+    - firewall02
+    - campus-sw
+    - campus-pc-etudiant
+    - campus-pc-enseignant
+    - vm-etudiant
+    - vm-enseignant
+    - vm-dns
+    - vm-ntp
+    - vm-ad
+    - vm-k3s-master
+    - vm-www
+    - vm-talent
+    - server-ha-01
+    - internet-client01
+    - monitoring01
+
+frr_daemons:
+  zebra: yes
+  bgpd: yes
+  staticd: yes
+  ospfd: no
+  ospf6d: no
+  ripd: no
+  ripngd: no
+  isisd: no
+  pimd: no
+  ldpd: no
+  nhrpd: no
+  eigrpd: no
+  babeld: no
+  sharpd: no
+  pbrd: no
+  bfdd: yes
+  fabricd: no
+  vrrpd: no
+  pathd: no
+
+dns_zone:
+  name: esi.dz
+  serial: 2026050301
+  ns: ns1.esi.dz.
+  hostmaster: hostmaster.esi.dz.
+  records:
+    - { name: ns1, ip: 10.20.0.10, comment: Infrastructure DNS }
+    - { name: vm-dns, ip: 10.20.0.10, comment: Services SHARED }
+    - { name: vm-ntp, ip: 10.39.7.10 }
+    - { name: ntp, ip: 10.39.7.10 }
+    - { name: vm-ad, ip: 10.39.8.10 }
+    - { name: ldap, ip: 10.39.8.10 }
+    - { name: ad, ip: 10.39.8.10 }
+    - { name: vm-etudiant, ip: 10.10.1.10, comment: Services PEDA }
+    - { name: vm-enseignant, ip: 10.10.2.10 }
+    - { name: jupyter, ip: 10.30.0.10, comment: Services K3S }
+    - { name: jupyterhub, ip: 10.30.0.10 }
+    - { name: k3s-master, ip: 10.30.0.10 }
+    - { name: www, ip: 10.40.0.10, comment: Services DMZ }
+    - { name: vm-www, ip: 10.40.0.10 }
+    - { name: talent, ip: 10.40.1.10 }
+    - { name: vm-talent, ip: 10.40.1.10 }
+    - { name: server-ha-01, ip: 10.31.0.10, comment: Production dual-homed server }

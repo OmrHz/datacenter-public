@@ -1,0 +1,4 @@
+---
+- name: Keep EVPN overlay rendered with fabric FRR configs
+  ansible.builtin.debug:
+    msg: "EVPN/VRF configuration is rendered inside the FRR templates for the current 8-leaf paired service layout."

@@ -1,0 +1,18 @@
+$TTL 300
+@       IN SOA {{ dns_zone.ns }} {{ dns_zone.hostmaster }} (
+                {{ dns_zone.serial }} ; serial
+                3600       ; refresh
+                1800       ; retry
+                604800     ; expire
+                300 )      ; nxdomain ttl
+
+        IN NS   {{ dns_zone.ns }}
+
+{% set last_comment = '' %}
+{% for record in dns_zone.records %}
+{% if record.comment is defined and record.comment != last_comment %}
+; {{ record.comment }}
+{% set last_comment = record.comment %}
+{% endif %}
+{{ "%-15s" | format(record.name) }} IN A    {{ record.ip }}
+{% endfor %}

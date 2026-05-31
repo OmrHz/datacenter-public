@@ -1,0 +1,45 @@
+contexte_utile/
+.agents
+.ansible/
+clab-*/
+plan.md
+PLAN.md
+omar.txt
+Presentation/
+config/lab_ssh_key
+config/lab_ssh_key.pub
+# ContainerLab generated files
+clab-*/
+*.bak
+.clab.yml.bak
+
+# Runtime / state
+*.log
+*.pcap
+*.pid
+.codex
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.pdf
+*full.md
+debug/
+
+# Ansible retry files
+*.retry
+
+# Keep the initial snapshot
+!.config-backups/
+!.config-backups/initial/

@@ -1,0 +1,35 @@
+frr version 9.1
+frr defaults datacenter
+hostname firewall01
+no ipv6 forwarding
+!
+interface eth1
+ description TRANSIT-to-leaf04
+!
+interface eth2
+ description CAMPUS-VLAN30-etudiants
+!
+interface eth3
+ description CAMPUS-VLAN40-enseignants
+!
+interface eth4
+ description EDGE-router01
+!
+router bgp 65100
+ bgp router-id 10.50.1.2
+ bgp log-neighbor-changes
+ no bgp ebgp-requires-policy
+ !
+ neighbor 10.50.1.1 remote-as 65004
+ neighbor 10.50.1.1 description leaf04-TRANSIT
+ neighbor 10.50.1.1 route-map RM_ALLOW_ALL in
+ neighbor 10.50.1.1 route-map RM_ALLOW_ALL out
+ !
+ address-family ipv4 unicast
+  redistribute connected
+  neighbor 10.50.1.1 activate
+ exit-address-family
+!
+route-map RM_ALLOW_ALL permit 10
+!
+ip forwarding

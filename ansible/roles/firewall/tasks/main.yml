@@ -1,0 +1,54 @@
+---
+- name: Ensure firewall config directories exist
+  ansible.builtin.file:
+    path: "{{ repo_root }}/config/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ render.firewall_frr_nodes }}"
+
+- name: Render firewall FRR configs
+  ansible.builtin.template:
+    src: "frr/{{ item }}.frr.conf.j2"
+    dest: "{{ repo_root }}/config/{{ item }}/frr.conf"
+    mode: "0644"
+  loop: "{{ render.firewall_frr_nodes }}"
+
+- name: Render firewall daemons files
+  ansible.builtin.template:
+    src: frr/daemons.j2
+    dest: "{{ repo_root }}/config/{{ item }}/daemons"
+    mode: "0644"
+  loop: "{{ render.firewall_frr_nodes }}"
+
+- name: Render shared firewall startup helper
+  ansible.builtin.template:
+    src: firewall/startup-common.sh.j2
+    dest: "{{ repo_root }}/config/firewall-common/startup-common.sh"
+    mode: "0755"
+
+- name: Render firewall startup scripts
+  ansible.builtin.template:
+    src: "startup/{{ item }}.startup.sh.j2"
+    dest: "{{ repo_root }}/config/{{ item }}/startup.sh"
+    mode: "0755"
+  loop:
+    - firewall01
+    - firewall02
+
+- name: Render firewall keepalived configs
+  ansible.builtin.template:
+    src: "firewall/{{ item }}.keepalived.conf.j2"
+    dest: "{{ repo_root }}/config/{{ item }}/keepalived.conf"
+    mode: "0644"
+  loop:
+    - firewall01
+    - firewall02
+
+- name: Render firewall nftables policies
+  ansible.builtin.template:
+    src: "firewall/{{ item }}.nftables.conf.j2"
+    dest: "{{ repo_root }}/config/{{ item }}/nftables.conf"
+    mode: "0644"
+  loop:
+    - firewall01
+    - firewall02

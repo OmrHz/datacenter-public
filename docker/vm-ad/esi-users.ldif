@@ -1,0 +1,35 @@
+dn: ou=etudiants,dc=esi,dc=dz
+objectClass: organizationalUnit
+ou: etudiants
+
+dn: ou=enseignants,dc=esi,dc=dz
+objectClass: organizationalUnit
+ou: enseignants
+
+dn: uid=student,ou=etudiants,dc=esi,dc=dz
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: student
+cn: Etudiant ESI
+sn: ESI
+givenName: Etudiant
+mail: student@esi.dz
+uidNumber: 2001
+gidNumber: 2001
+homeDirectory: /home/student
+loginShell: /bin/bash
+userPassword: esi2024!
+
+dn: uid=teacher,ou=enseignants,dc=esi,dc=dz
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: teacher
+cn: Enseignant ESI
+sn: ESI
+givenName: Enseignant
+mail: teacher@esi.dz
+uidNumber: 2002
+gidNumber: 2002
+homeDirectory: /home/teacher
+loginShell: /bin/bash
+userPassword: esi2024!

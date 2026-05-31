@@ -1,0 +1,51 @@
+flush ruleset
+
+table inet filter {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+
+    # Lab dataplane helper: expose vm-www through the FortiGate public DMZ IP.
+    # The real service still runs on vm-www; this keeps campus HTTP validation
+    # independent from Linux VRF hairpin limitations inside the FRR container.
+    iifname { "eth2", "eth3" } ip daddr 10.40.0.10 tcp dport 80 dnat ip to 10.189.1.14
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+
+    # Connexions établies/relatives acceptées
+    ct state established,related accept
+
+    # campus-etudiant (192.168.30.0/24) → vm-etudiant PEDA (10.10.1.0/24)
+    ip saddr 192.168.30.0/24 ip daddr 10.10.1.0/24 accept
+
+    # campus-etudiant → JupyterHub K3S TCP 8000
+    ip saddr 192.168.30.0/24 ip daddr 10.30.0.0/24 tcp dport 8000 accept
+
+    # campus-enseignant (192.168.40.0/24) → vm-enseignant PEDA (10.10.2.0/24)
+    ip saddr 192.168.40.0/24 ip daddr 10.10.2.0/24 accept
+
+    # campus-enseignant → JupyterHub K3S
+    ip saddr 192.168.40.0/24 ip daddr 10.30.0.0/24 tcp dport 8000 accept
+
+    # campus → DNS (UDP et TCP port 53)
+    ip daddr 10.20.0.10 udp dport 53 accept
+    ip daddr 10.20.0.10 tcp dport 53 accept
+
+    # ISOLATION : etudiant NE PEUT PAS atteindre enseignant
+    ip saddr 192.168.30.0/24 ip daddr 10.10.2.0/24 drop
+
+    # DMZ public HTTP/HTTPS
+    ip daddr 10.40.0.0/23 tcp dport { 80, 443 } accept
+    ip daddr 10.189.1.14 tcp dport 80 accept
+
+    log prefix "FORTI-DROP: " drop
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat;
+    # SNAT pour que le retour passe par FortiGate
+    oifname "eth1" masquerade
+    oifname "eth0" ip daddr 10.189.1.14 masquerade
+  }
+}

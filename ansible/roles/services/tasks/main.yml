@@ -1,0 +1,26 @@
+---
+- name: Ensure campus and service startup directories exist
+  ansible.builtin.file:
+    path: "{{ repo_root }}/config/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ render.startup_nodes | difference(render.frr_nodes + render.firewall_frr_nodes) }}"
+
+- name: Render campus and service startup scripts
+  ansible.builtin.template:
+    src: "startup/{{ item }}.startup.sh.j2"
+    dest: "{{ repo_root }}/config/{{ item }}/startup.sh"
+    mode: "0755"
+  loop: "{{ render.startup_nodes | difference(render.frr_nodes + render.firewall_frr_nodes) }}"
+
+- name: Render BIND named.conf
+  ansible.builtin.template:
+    src: services/named.conf.j2
+    dest: "{{ repo_root }}/docker/vm-dns/named.conf"
+    mode: "0644"
+
+- name: Render ESI DNS zone
+  ansible.builtin.template:
+    src: services/db.esi.dz.j2
+    dest: "{{ repo_root }}/docker/vm-dns/db.esi.dz"
+    mode: "0644"

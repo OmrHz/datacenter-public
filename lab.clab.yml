@@ -1,0 +1,366 @@
+name: datacenter-esi
+# ================================================================
+# ESI EVPN VXLAN — Data Center Fabric
+# Architecture: 2 Spines + 8 Leafs + HA Firewall + Internet Edge + Campus
+# Leafs: 01-02 pedagogy/campus, 03-04 border/DMZ, 05-06 research/K3s,
+#        07-08 production/shared
+# ================================================================
+
+mgmt:
+  network: esi-mgmt
+  ipv4-subnet: 10.189.1.0/24
+
+topology:
+  nodes:
+
+    spine1:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.2
+      binds:
+        - config/spine1/frr.conf:/etc/frr/frr.conf
+        - config/spine1/daemons:/etc/frr/daemons
+        - config/spine1/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    spine2:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.3
+      binds:
+        - config/spine2/frr.conf:/etc/frr/frr.conf
+        - config/spine2/daemons:/etc/frr/daemons
+        - config/spine2/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf01: pedagogie (VRF_MGMT / VRF_ETUDIANT / VRF_ENSEIGNANT)
+    leaf01:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.4
+      binds:
+        - config/leaf01/frr.conf:/etc/frr/frr.conf
+        - config/leaf01/daemons:/etc/frr/daemons
+        - config/leaf01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf02: pedagogie enseignants (VRF_MGMT / VRF_ENSEIGNANT)
+    leaf02:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.5
+      binds:
+        - config/leaf02/frr.conf:/etc/frr/frr.conf
+        - config/leaf02/daemons:/etc/frr/daemons
+        - config/leaf02/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf03: border/DMZ pair
+    leaf03:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.6
+      binds:
+        - config/leaf03/frr.conf:/etc/frr/frr.conf
+        - config/leaf03/daemons:/etc/frr/daemons
+        - config/leaf03/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf04: border/DMZ/FortiGate interconnect
+    leaf04:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.7
+      binds:
+        - config/leaf04/frr.conf:/etc/frr/frr.conf
+        - config/leaf04/daemons:/etc/frr/daemons
+        - config/leaf04/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf05: research/K3s expansion
+    leaf05:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.8
+      binds:
+        - config/leaf05/frr.conf:/etc/frr/frr.conf
+        - config/leaf05/daemons:/etc/frr/daemons
+        - config/leaf05/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf06: research/Jupyter expansion
+    leaf06:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.9
+      binds:
+        - config/leaf06/frr.conf:/etc/frr/frr.conf
+        - config/leaf06/daemons:/etc/frr/daemons
+        - config/leaf06/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf07: production/shared expansion
+    leaf07:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.16
+      binds:
+        - config/leaf07/frr.conf:/etc/frr/frr.conf
+        - config/leaf07/daemons:/etc/frr/daemons
+        - config/leaf07/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    # leaf08: production/shared services
+    leaf08:
+      kind: linux
+      image: frrouting/frr:latest
+      mgmt-ipv4: 10.189.1.17
+      binds:
+        - config/leaf08/frr.conf:/etc/frr/frr.conf
+        - config/leaf08/daemons:/etc/frr/daemons
+        - config/leaf08/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    edge-router01:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.24
+      binds:
+        - config/edge-router01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    internet-client01:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.34
+      binds:
+        - config/internet-client01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    firewall01:
+      kind: linux
+      image: esi-fortigate:latest
+      mgmt-ipv4: 10.189.1.20
+      cap-add:
+        - NET_ADMIN
+        - NET_RAW
+      binds:
+        - config/firewall01/frr.conf:/etc/frr/frr.conf
+        - config/firewall01/daemons:/etc/frr/daemons
+        - config/firewall-common/startup-common.sh:/opt/firewall-common/startup-common.sh:ro
+        - config/firewall01/keepalived.conf:/etc/keepalived/keepalived.conf:ro
+        - config/firewall01/nftables.conf:/etc/nftables.conf:ro
+        - config/firewall01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    firewall02:
+      kind: linux
+      image: esi-fortigate:latest
+      mgmt-ipv4: 10.189.1.25
+      cap-add:
+        - NET_ADMIN
+        - NET_RAW
+      binds:
+        - config/firewall02/frr.conf:/etc/frr/frr.conf
+        - config/firewall02/daemons:/etc/frr/daemons
+        - config/firewall-common/startup-common.sh:/opt/firewall-common/startup-common.sh:ro
+        - config/firewall02/keepalived.conf:/etc/keepalived/keepalived.conf:ro
+        - config/firewall02/nftables.conf:/etc/nftables.conf:ro
+        - config/firewall02/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    campus-sw:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.21
+      binds:
+        - config/campus-sw/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    campus-pc-etudiant:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.22
+      binds:
+        - config/lab_ssh_key:/tmp/esi-ca.key:ro
+        - config/campus-pc-etudiant/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    campus-pc-enseignant:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.23
+      binds:
+        - config/lab_ssh_key:/tmp/esi-ca.key:ro
+        - config/campus-pc-enseignant/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    monitoring01:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.33
+      binds:
+        - config/monitoring01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-etudiant:
+      kind: linux
+      image: esi-vm-etudiant:latest
+      mgmt-ipv4: 10.189.1.10
+      binds:
+        - config/lab_ssh_key.pub:/tmp/esi-ca.pub:ro
+        - config/vm-etudiant/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-enseignant:
+      kind: linux
+      image: esi-vm-enseignant:latest
+      mgmt-ipv4: 10.189.1.11
+      binds:
+        - config/lab_ssh_key.pub:/tmp/esi-ca.pub:ro
+        - config/vm-enseignant/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-dns:
+      kind: linux
+      image: esi-vm-dns:latest
+      mgmt-ipv4: 10.189.1.12
+      binds:
+        - config/vm-dns/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-ntp:
+      kind: linux
+      image: esi-vm-ntp:latest
+      mgmt-ipv4: 10.189.1.30
+      binds:
+        - config/vm-ntp/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-ad:
+      kind: linux
+      image: esi-vm-ad:latest
+      mgmt-ipv4: 10.189.1.31
+      binds:
+        - config/vm-ad/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-k3s-master:
+      kind: linux
+      image: esi-vm-k3s:latest
+      mgmt-ipv4: 10.189.1.13
+      cap-add:
+        - NET_ADMIN
+        - NET_RAW
+        - SYS_ADMIN
+        - SYS_MODULE
+      binds:
+        - /sys/fs/cgroup:/sys/fs/cgroup:rw
+        - /lib/modules:/lib/modules:ro
+        - config/vm-k3s-master/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-www:
+      kind: linux
+      image: esi-vm-www:latest
+      mgmt-ipv4: 10.189.1.14
+      binds:
+        - config/vm-www/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    vm-talent:
+      kind: linux
+      image: esi-vm-talent:latest
+      mgmt-ipv4: 10.189.1.15
+      binds:
+        - config/vm-talent/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+    server-ha-01:
+      kind: linux
+      image: esi-network-tools:latest
+      mgmt-ipv4: 10.189.1.32
+      cap-add:
+        - NET_ADMIN
+        - NET_RAW
+      binds:
+        - config/server-ha-01/startup.sh:/startup.sh:ro
+      exec:
+        - sh /startup.sh
+
+  links:
+    - endpoints: [ "firewall01:eth1", "leaf04:eth5" ]
+    - endpoints: [ "firewall02:eth1", "leaf04:eth10" ]
+    - endpoints: [ "firewall01:eth4", "edge-router01:eth1" ]
+    - endpoints: [ "firewall02:eth4", "edge-router01:eth2" ]
+    - endpoints: [ "edge-router01:eth3", "internet-client01:eth1" ]
+    - endpoints: [ "firewall01:eth5", "firewall02:eth5" ]
+    - endpoints: [ "firewall01:eth2", "campus-sw:eth1" ]
+    - endpoints: [ "firewall02:eth2", "campus-sw:eth2" ]
+    - endpoints: [ "firewall01:eth3", "campus-sw:eth4" ]
+    - endpoints: [ "firewall02:eth3", "campus-sw:eth5" ]
+    - endpoints: [ "campus-sw:eth3", "campus-pc-etudiant:eth1" ]
+    - endpoints: [ "campus-sw:eth6", "campus-pc-enseignant:eth1" ]
+    - endpoints: [ "campus-sw:eth7", "monitoring01:eth1" ]
+
+    - endpoints: [ "spine1:eth1", "leaf01:eth1" ]
+    - endpoints: [ "spine1:eth2", "leaf02:eth1" ]
+    - endpoints: [ "spine1:eth3", "leaf03:eth1" ]
+    - endpoints: [ "spine1:eth4", "leaf04:eth1" ]
+    - endpoints: [ "spine1:eth5", "leaf05:eth1" ]
+    - endpoints: [ "spine1:eth6", "leaf06:eth1" ]
+    - endpoints: [ "spine1:eth7", "leaf07:eth1" ]
+    - endpoints: [ "spine1:eth8", "leaf08:eth1" ]
+    - endpoints: [ "spine2:eth1", "leaf01:eth2" ]
+    - endpoints: [ "spine2:eth2", "leaf02:eth2" ]
+    - endpoints: [ "spine2:eth3", "leaf03:eth2" ]
+    - endpoints: [ "spine2:eth4", "leaf04:eth2" ]
+    - endpoints: [ "spine2:eth5", "leaf05:eth2" ]
+    - endpoints: [ "spine2:eth6", "leaf06:eth2" ]
+    - endpoints: [ "spine2:eth7", "leaf07:eth2" ]
+    - endpoints: [ "spine2:eth8", "leaf08:eth2" ]
+
+    - endpoints: [ "leaf01:eth3", "vm-etudiant:eth1" ]
+    - endpoints: [ "leaf02:eth4", "vm-etudiant:eth2" ]
+    - endpoints: [ "leaf02:eth3", "vm-enseignant:eth1" ]
+    - endpoints: [ "leaf01:eth4", "vm-enseignant:eth2" ]
+    - endpoints: [ "leaf04:eth3", "vm-www:eth1" ]
+    - endpoints: [ "leaf03:eth3", "vm-www:eth2" ]
+    - endpoints: [ "leaf04:eth4", "vm-talent:eth1" ]
+    - endpoints: [ "leaf03:eth4", "vm-talent:eth2" ]
+    - endpoints: [ "leaf05:eth3", "vm-k3s-master:eth1" ]
+    - endpoints: [ "leaf06:eth3", "vm-k3s-master:eth2" ]
+    - endpoints: [ "leaf07:eth3", "vm-dns:eth1" ]
+    - endpoints: [ "leaf08:eth6", "vm-dns:eth2" ]
+    - endpoints: [ "leaf07:eth4", "vm-ntp:eth1" ]
+    - endpoints: [ "leaf08:eth7", "vm-ntp:eth2" ]
+    - endpoints: [ "leaf08:eth3", "vm-ad:eth1" ]
+    - endpoints: [ "leaf07:eth5", "vm-ad:eth2" ]
+    - endpoints: [ "leaf08:eth4", "server-ha-01:eth1" ]
+    - endpoints: [ "leaf07:eth6", "server-ha-01:eth2" ]

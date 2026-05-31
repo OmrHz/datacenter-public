@@ -1,0 +1,14 @@
+---
+- name: Check rendered topology file exists
+  ansible.builtin.stat:
+    path: "{{ repo_root }}/lab.clab.yml"
+  register: rendered_topology
+
+- name: Fail when topology file is missing
+  ansible.builtin.fail:
+    msg: "lab.clab.yml is required by Makefile TOPO."
+  when: not rendered_topology.stat.exists
+
+- name: Summarize render result
+  ansible.builtin.debug:
+    msg: "Rendered FRR, startup, DNS, and firewall files for the current 8-leaf paired service layout."

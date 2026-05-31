@@ -1,0 +1,33 @@
+$TTL 300
+@       IN SOA ns1.esi.dz. hostmaster.esi.dz. (
+                2026050301 ; serial
+                3600       ; refresh
+                1800       ; retry
+                604800     ; expire
+                300 )      ; nxdomain ttl
+
+        IN NS   ns1.esi.dz.
+
+; Infrastructure DNS
+ns1             IN A    10.20.0.10
+; Services SHARED
+vm-dns          IN A    10.20.0.10
+vm-ntp          IN A    10.39.7.10
+ntp             IN A    10.39.7.10
+vm-ad           IN A    10.39.8.10
+ldap            IN A    10.39.8.10
+ad              IN A    10.39.8.10
+; Services PEDA
+vm-etudiant     IN A    10.10.1.10
+vm-enseignant   IN A    10.10.2.10
+; Services K3S
+jupyter         IN A    10.30.0.10
+jupyterhub      IN A    10.30.0.10
+k3s-master      IN A    10.30.0.10
+; Services DMZ
+www             IN A    10.40.0.10
+vm-www          IN A    10.40.0.10
+talent          IN A    10.40.1.10
+vm-talent       IN A    10.40.1.10
+; Production dual-homed server
+server-ha-01    IN A    10.31.0.10

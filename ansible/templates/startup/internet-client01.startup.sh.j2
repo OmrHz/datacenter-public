@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+ip addr replace {{ services.internet_client.ip }}/24 dev eth1
+ip route replace default via {{ services.internet_client.gateway }} dev eth1
+ip link set eth1 up
+
+# External demo client intentionally has no internal DNS resolver.
+printf '%s\n' 'nameserver 1.1.1.1' > /etc/resolv.conf
+
